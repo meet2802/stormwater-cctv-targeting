@@ -1,0 +1,1206 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stormwater CCTV targeting</title>
+<meta name="description" content="Independent prototype: match stormwater asset records, put condition ratings on one scale and rank where CCTV inspections should go first. Demo data only.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#fff;--band:#f3f6f9;--ink:#0b1f33;--ink2:#505a5f;--line:#d5dde5;--card:#fff;--deep:#0b2239;--e1:#12436D;--e2:#2073BC;--e3:#4A90D0;--acc:#F46A25;--accink:#A6400A;--ctx:#6f777b;--hi:#12436D;--tint:#eef4fa;--r1:#f7ecf2;--r2:#e6bfd2;--r3:#b8648d;--r4:#801650}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0b1a29;--band:#0f2235;--ink:#eef2f6;--ink2:#a9b6c2;--line:#22384d;--card:#10243a;--deep:#081523;--e1:#ADD1F1;--e2:#6BACE6;--e3:#3a86c8;--accink:#ff9a5c;--ctx:#a7b0b6;--hi:#9cc8ef;--tint:#10243a;--r1:#1d2a38;--r2:#4b2840;--r3:#8a3a66;--r4:#c9558c}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0b1a29;--band:#0f2235;--ink:#eef2f6;--ink2:#a9b6c2;--line:#22384d;--card:#10243a;--deep:#081523;--e1:#ADD1F1;--e2:#6BACE6;--e3:#3a86c8;--accink:#ff9a5c;--ctx:#a7b0b6;--hi:#9cc8ef;--tint:#10243a;--r1:#1d2a38;--r2:#4b2840;--r3:#8a3a66;--r4:#c9558c}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Public Sans",system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums}
+h1,h2,h3{font-family:inherit;line-height:1.12;margin:0;color:var(--ink)}
+h2{font-weight:700;font-size:clamp(26px,3vw,34px);letter-spacing:-.01em;max-width:28ch;margin-bottom:12px}
+h3{font-weight:600;font-size:19px;line-height:1.25;margin-bottom:8px}
+p{max-width:70ch;margin:0 0 12px}
+.band{padding-block:clamp(28px,4vw,60px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin-inline:auto}
+.alt{background:var(--band)}
+.small,.src{font-size:13px;color:var(--ink2)}
+.src{margin:10px 0 0}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.e1{background:var(--e1)}.e2{background:var(--e2)}.e3{background:var(--e3)}.e4{background:repeating-linear-gradient(45deg,var(--ink2) 0 1.5px,transparent 1.5px 5px)}
+.cardc{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:clamp(16px,2vw,24px)}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--accink);outline-offset:2px}
+pre,.scroll{overflow-x:auto}.scroll a{flex:none}code{overflow-wrap:anywhere}html{scroll-padding-top:72px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal}.stack td:empty{display:none}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').querySelector('thead tr')?.cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<style>
+.skip{position:absolute;left:16px;top:-60px;z-index:9;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;text-decoration:none}
+.skip:focus{top:12px}
+.hero{padding-top:clamp(22px,3vw,40px);border-bottom:1px solid var(--line)}
+.htop{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:clamp(20px,3vw,56px);align-items:end;margin-bottom:clamp(20px,2.6vw,32px)}
+.meta{font-size:14px;color:var(--ink2);margin-bottom:12px}
+.hero h1{font-size:clamp(34px,4vw,46px);letter-spacing:-.015em;margin-bottom:14px}
+.lead{font-size:18px;margin:0}
+.figs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 26px}
+.figs div{border-top:2px solid var(--line);padding-top:10px}
+.figs b{display:block;font-size:clamp(26px,2.6vw,32px);font-weight:700;line-height:1.05;color:var(--hi);margin-bottom:6px}
+.figs b small{font-size:.62em;font-weight:600;color:var(--ink2)}
+.figs span{font-size:14px;color:var(--ink2);display:block;max-width:30ch}
+.ct{font-size:19px;font-weight:600;margin-bottom:4px;max-width:none}
+.readout{font-size:15px;margin:0 0 10px;min-height:24px}
+.readout b{color:var(--hi)}
+.sky{position:relative;height:clamp(220px,26vw,320px)}
+.sky canvas{width:100%;height:100%;display:block;touch-action:pan-y;cursor:crosshair}
+.sky canvas:focus-visible{outline:3px solid var(--accink);outline-offset:2px}
+#cut{position:absolute;top:2px;font-size:13px;font-weight:600;color:var(--accink);white-space:nowrap;pointer-events:none}
+.ann{position:absolute;font-size:13px;line-height:1.35;color:var(--ink2);max-width:min(260px,34%);pointer-events:none;padding-left:8px;border-left:2px solid var(--line)}
+#ann1{left:12%;top:16%}
+#ann2{right:1%;top:46%;text-align:right;border-left:0;padding-left:0;padding-right:8px;border-right:2px solid var(--line)}
+#tip{position:absolute;pointer-events:none;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:13px;line-height:1.4;width:236px;box-shadow:0 6px 18px rgb(0 0 0/.12);display:none;z-index:2}
+.axis{display:flex;justify-content:space-between;gap:12px;margin-top:6px}
+.leg{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:10px;font-size:13px;color:var(--ink2)}
+.leg span{display:inline-flex;align-items:center;gap:6px}
+.leg i{width:12px;height:12px;border-radius:2px;display:inline-block}
+.leg .acc{background:color-mix(in srgb,var(--acc) 22%,transparent);outline:2px solid var(--acc);outline-offset:-2px}
+.ctl{display:flex;flex-wrap:wrap;gap:12px 26px;align-items:center;margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+.ctl label{font-weight:600;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.ctl output{color:var(--hi);min-width:4.5ch;font-weight:700}
+input[type=range]{width:min(280px,60vw);height:44px;accent-color:var(--e1);margin:0}
+.rate input{width:9.5em;min-height:44px;font-size:16px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);font-weight:400}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{min-height:44px;padding:0 16px;border:1px solid var(--line);background:var(--card);border-radius:8px;cursor:pointer;font-weight:600}
+.seg button[aria-pressed=true]{background:var(--e1);color:#fff;border-color:var(--e1)}
+:root[data-theme=dark] .seg button[aria-pressed=true]{color:#0b1a29}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .seg button[aria-pressed=true]{color:#0b1a29}}
+#kmnote{flex-basis:100%;margin:-4px 0 0}
+@media(max-width:900px){.htop{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:560px){.ann{display:none}}
+</style>
+<a class="skip" href="#main">Skip to content</a>
+<header class="band hero">
+  <div class="wrap">
+    <div class="htop">
+      <div>
+        <p class="meta">Independent prototype by Meet Sharma · Demo data · Version 1.2, 16 December 2026</p>
+        <h1>Where the camera goes first</h1>
+        <p class="lead" id="lead">Rank every stormwater pipe by what is known about it and what a failure would cost, then film from the top of the list.</p>
+      </div>
+      <div class="figs" id="figs"></div>
+    </div>
+    <figure style="margin:0">
+      <figcaption>
+        <h2 class="ct">Every pipe in the demo network, ranked by inspection priority</h2>
+        <p class="readout" id="readout" aria-live="polite"></p>
+      </figcaption>
+      <div class="sky" id="skybox">
+        <canvas id="sky" tabindex="0" role="img" aria-describedby="skyhelp" aria-label="Every pipe in the demo network ranked by inspection priority, shaded by how its condition was last seen, with this year's filming budget marked from the left."></canvas>
+        <div id="cut"></div>
+        <div class="ann" id="ann1">Top of the list: mostly large, older pipes with old or no inspection records</div>
+        <div class="ann" id="ann2">Bottom: mostly small pipes in good condition, and pipes filmed recently</div>
+        <div id="tip"></div>
+      </div>
+      <p class="sr" id="skyhelp">Use the left and right arrow keys to move through the pipes, Page Up and Page Down to jump 50, Home and End for the ends.</p>
+      <p class="sr" id="skylive" aria-live="polite"></p>
+      <div class="axis small"><span>Highest priority</span><span>Bar height: priority score, 0 to 100. Bar width: pipe length.</span><span>Lowest</span></div>
+      <div class="leg">
+        <span><i class="e1"></i>CCTV, 2024 to 2025</span>
+        <span><i class="e2"></i>Pit look, 2005 to 2015</span>
+        <span><i class="e3"></i>PipePak, 1995 to 1999</span>
+        <span><i class="e4"></i>Never inspected</span>
+        <span><i class="acc"></i>This year's filming</span>
+      </div>
+      <div class="ctl">
+        <label for="km">Filming budget <input type="range" id="km" min="3" max="60" step="1" value="6"> <output id="kmv" for="km">6 km a year</output></label>
+        <div class="seg" role="group" aria-label="What to focus on">
+          <button type="button" id="f1" data-mix="0.25" aria-pressed="false">Fill data gaps</button>
+          <button type="button" id="f2" data-mix="0.5" aria-pressed="true">Balanced</button>
+          <button type="button" id="f3" data-mix="0.75" aria-pressed="false">Worst condition first</button>
+        </div>
+        <label class="rate" for="rate">Contract rate <input type="number" id="rate" inputmode="decimal" min="0" step="1" placeholder="$ per metre"></label>
+        <p class="small" id="kmnote"></p>
+      </div>
+      <p class="src">Source: demo data, 6,000 made-up pipes (about 309 km) sized and shaped like the network in Hornsby Shire Council's Road &amp; Stormwater AMP 2025-2035. No Council records are used.</p>
+    </figure>
+  </div>
+</header>
+
+<style>
+.links{display:flex;gap:6px 22px;padding-block:12px;border-bottom:1px solid var(--line);background:var(--band);font-size:15px}
+.links a{color:var(--ink);text-decoration:none;padding:10px 0;font-weight:600}
+.links a:hover{color:var(--e2);text-decoration:underline}
+</style>
+<nav class="band links scroll" aria-label="Sections">
+  <a href="#why">Why check</a><a href="#match">1 Match</a><a href="#scale">2 One scale</a><a href="#rank">3 Rank</a><a href="#film">4 Film</a><a href="#sql">SQL</a><a href="#rollout">Roll-out</a>
+</nav>
+
+<main id="main">
+<style>
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:clamp(24px,4vw,60px);align-items:start}
+.facts{list-style:none;padding:0;margin:16px 0 0;display:grid;gap:12px}
+.facts li{padding-left:14px;border-left:3px solid var(--e2);max-width:60ch}
+.facts b{font-weight:700}
+.prof{display:grid;gap:10px;margin:12px 0 6px}
+.pr{display:grid;grid-template-columns:7.5em minmax(0,1fr) 3.5em;gap:10px;align-items:center;font-size:14px}
+.pb{display:flex;gap:2px;height:22px}
+.pb i{display:block;height:100%}
+.pb i:first-child{border-radius:3px 0 0 3px}.pb i:last-child{border-radius:0 3px 3px 0}.pb i:only-child{border-radius:3px}
+.pr b{text-align:end;font-weight:700}
+.calw{margin-top:22px;padding-top:18px;border-top:1px solid var(--line)}
+.cal{border-collapse:separate;border-spacing:3px;width:auto;max-width:440px;font-size:13px;margin-left:-3px}
+.cal th{font-weight:400;color:var(--ink2);padding:2px 6px;border:0;text-align:center;white-space:nowrap}
+.cal tbody th{text-align:start}
+.cal td{width:56px;height:36px;padding:0;border:0;text-align:center;vertical-align:middle;border-radius:3px}
+.cal .w{box-shadow:inset 0 0 0 2px var(--accink)}
+details{margin-top:12px}
+summary{cursor:pointer;color:var(--ink2);font-size:14px;min-height:32px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:start;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--ink2)}
+@media(max-width:900px){.two{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band alt" id="why">
+  <div class="wrap two">
+    <div>
+      <h2>The "good" rating rests on old, partial looks</h2>
+      <p>The AMP rates most stormwater pipes good, and also says the data behind that rating is uncertain. Both can be true, and the plan itself explains why.</p>
+      <ul class="facts">
+        <li>About <b>71%</b> of pipes and culverts sit at condition 2, good (Figure 4.2.1).</li>
+        <li>The same data is graded <b>C, uncertain</b> on the AMP's A to E confidence scale (Tables 5.1 and 5.2).</li>
+        <li>Pipe ratings come from a periscope at the pit, which shows <b>only the first section</b> of each pipe (section 1.5).</li>
+        <li><b>70%</b> of sub-catchments have been resurveyed, <b>none since 2015</b>, and about <b>40%</b> of pits never were (sections 1.5 and 4.3).</li>
+        <li>A rolling CCTV inspection program is already a <b>high-priority</b> improvement (Table 6.1).</li>
+      </ul>
+      <p class="src">Source: Hornsby Shire Council, Road &amp; Stormwater Infrastructure AMP 2025-2035 (January 2025).</p>
+    </div>
+    <div class="cardc">
+      <h3>Share of pipe length (%) by recorded condition and how it was last seen</h3>
+      <p class="small">Most of the "good" bar rests on pit looks from 2005 to 2015 and 1990s records.</p>
+      <div class="prof" id="prof" role="img" aria-label="Stacked bars of recorded condition by evidence source; the same figures are in the table below."></div>
+      <details><summary>Show as a table</summary><div class="scroll" tabindex="0" role="region" aria-label="Condition by evidence table"><table id="proft"><caption class="sr">Share of demo pipe length by recorded condition and evidence source</caption></table></div></details>
+      <div class="calw">
+        <h3>Pilot check: old rating against CCTV (number of pipes)</h3>
+        <p class="small">Demo pipes with both an old rating and a CCTV result. Outlined cells came back worse on camera.</p>
+        <div class="scroll" tabindex="0" role="region" aria-label="Pilot check table"><table class="cal" id="cal"><caption class="sr">Number of demo pipes by old rating (rows) and CCTV rating (columns)</caption></table></div>
+        <p class="small" style="margin-top:10px" id="calnote"></p>
+      </div>
+      <p class="src">Source: demo data.</p>
+    </div>
+  </div>
+</section>
+
+<style>
+.nums{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:18px 26px;margin:22px 0 28px}
+.nums b{display:block;font-size:clamp(26px,2.6vw,34px);font-weight:700;line-height:1.05;margin-bottom:6px;color:var(--hi)}
+.nums span{font-size:14px;color:var(--ink2)}
+.nums .acc b{color:var(--accink)}
+.dq{display:block;font-size:12.5px;font-weight:600;color:var(--ink2);margin-bottom:4px}
+.bars{display:grid;gap:12px;max-width:900px}
+.br{display:grid;grid-template-columns:13em minmax(0,1fr) 9em;gap:12px;align-items:center;font-size:14px}
+.br small{display:block;color:var(--ink2);font-size:12.5px}
+.br .t{height:18px;background:var(--band);border-radius:3px;overflow:hidden}
+.br .t i{display:block;height:100%;border-radius:3px}
+.br em{font-style:normal;color:var(--ink2);text-align:end}
+@media(max-width:700px){.nums{grid-template-columns:repeat(2,minmax(0,1fr))}.br{grid-template-columns:minmax(0,1fr) 7.5em}.br .t{grid-column:1/-1;grid-row:2}}
+</style>
+<section class="band" id="match">
+  <div class="wrap">
+    <h2>Step 1: line up the four records</h2>
+    <p>Stormwater data sits in four places: the resurvey spreadsheet, PipePak, GIS and TechnologyOne. Today they are reconciled cyclically, in line with revaluation (AMP sections 4.1 and 6.1.2). Joining them on asset ID every time new data lands shows the gaps straight away.</p>
+    <div class="nums" id="nums"></div>
+    <h3>How each pipe's condition was last seen (% of pipe length)</h3>
+    <p class="small">Using the most recent source for each pipe, with a suggested grade on the AMP's data confidence scale (Table 5.1) to agree with the team.</p>
+    <div class="bars" id="bars"></div>
+    <p class="src">Source: demo data.</p>
+  </div>
+</section>
+
+<style>
+.scalet{max-width:880px;margin:8px 0 26px}
+.scalet td:first-child{font-weight:600}
+.scalet .rev{color:var(--accink);font-weight:700}
+.flags{list-style:none;padding:0;margin:0 0 26px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:16px 26px}
+@media(max-width:1000px){.flags{grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr))}}
+.flags b{display:block;font-size:30px;font-weight:700;line-height:1.05;margin-bottom:4px;color:var(--hi)}
+.flags span{font-size:14px;color:var(--ink2)}
+.reg{margin-top:28px}
+.regn{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px 28px;margin:14px 0}
+.regn b{display:block;font-size:clamp(24px,2.4vw,30px);font-weight:700;line-height:1.05;margin-bottom:4px;color:var(--hi)}
+.regn span{font-size:14px;color:var(--ink2)}
+@media(max-width:860px){.regn{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<section class="band alt" id="scale">
+  <div class="wrap">
+    <h2>Step 2: put every rating on one scale</h2>
+    <p>The three sources score condition three different ways (AMP Table 4.1). The trap is the spreadsheet: it runs the other way, so a 5 there is excellent, while a 5 in the register is very poor. Everything here converts to the register's 1 to 5 scale before anything is compared.</p>
+    <div class="scroll scalet" tabindex="0" role="region" aria-label="Condition scales table">
+      <table>
+        <caption class="sr">Condition scales by source, from AMP Table 4.1</caption>
+        <thead><tr><th scope="col">Condition</th><th scope="col">Register (financial)</th><th scope="col">Resurvey spreadsheet</th><th scope="col">PipePak</th><th scope="col">Approx. life remaining</th></tr></thead>
+        <tbody>
+          <tr><td>Excellent</td><td>1</td><td class="rev">5</td><td>8, 9 or 10</td><td>100%</td></tr>
+          <tr><td>Good</td><td>2</td><td class="rev">4</td><td>5, 6 or 7</td><td>80%</td></tr>
+          <tr><td>Fair</td><td>3</td><td>3</td><td>3 or 4</td><td>60%</td></tr>
+          <tr><td>Poor</td><td>4</td><td class="rev">2</td><td>2</td><td>40%</td></tr>
+          <tr><td>Very poor</td><td>5</td><td class="rev">0 or 1</td><td>0 or 1</td><td>20% to 0%</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <h3>What the checks find in the demo data</h3>
+    <ul class="flags" id="flags"></ul>
+    <h3>Ratings that look like the wrong scale</h3>
+    <p class="small">The spreadsheet says poor or very poor where PipePak says good. Most likely a register-style number typed into the spreadsheet, and the register has picked it up. Flag it for a check, don't overwrite it.</p>
+    <div class="scroll" tabindex="0" role="region" aria-label="Wrong-scale examples"><table class="stack" id="wrong"><caption class="sr">Examples of spreadsheet ratings that look like the wrong scale</caption></table></div>
+    <div class="reg cardc">
+      <h3>What it means for the financial register</h3>
+      <p>Condition sets remaining useful life, so it flows through to depreciation and the carrying amount at revaluation. Keeping the technical and financial records in step is the alignment ISO/TS 55010:2024 gives guidance on.</p>
+      <div class="regn" id="regn"></div>
+      <p class="src" style="margin:0">Indicative only, on demo values: gross replacement cost × the change in Table 4.1's approximate life remaining (100%, 80%, 60%, 40%, 20%).</p>
+    </div>
+  </div>
+</section>
+
+<style>
+.formula{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:16px 32px;margin:18px 0 30px}
+.formula div{border-top:3px solid var(--e1);padding-top:12px}
+.formula div:last-child{border-top-color:var(--acc)}
+.formula p{font-size:15px;margin:0}
+.mxw{display:grid;grid-template-columns:minmax(0,auto) minmax(0,1fr);gap:20px 40px;align-items:start;margin-bottom:30px}
+.mx{border-collapse:separate;border-spacing:3px;width:auto}
+.mx th{font-weight:600;color:var(--ink2);font-size:12.5px;padding:4px 6px;border:0;text-align:center;line-height:1.25}
+.mx tbody th{text-align:end;white-space:nowrap;vertical-align:middle}
+.mx td{width:100px;height:70px;padding:6px 4px;border:0;border-radius:4px;text-align:center;vertical-align:middle;line-height:1.2}
+.mx td b{display:block;font-size:18px;font-weight:700}
+.mx td span{display:block;font-size:12px}
+.mx td em{display:inline-block;margin-top:4px;white-space:nowrap;font-style:normal;font-size:12px;font-weight:700;background:#fff;color:#A6400A;border:1.5px solid var(--acc);border-radius:10px;padding:0 6px}
+.mx caption{caption-side:bottom;text-align:start;font-size:13px;color:var(--ink2);padding:8px 3px 0}
+.mxl{display:grid;gap:10px;font-size:14px;max-width:46ch}
+.mxl ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.mxl li{display:flex;align-items:center;gap:8px}
+.mxl li i{width:14px;height:14px;border-radius:3px;display:inline-block;flex:none;border:1px solid var(--line)}
+.chips{display:flex;flex-wrap:wrap;gap:4px}
+.chips span{font-size:12.5px;padding:2px 8px;border-radius:10px;background:color-mix(in srgb,var(--e2) 14%,transparent);white-space:nowrap}
+.chips .hot{background:color-mix(in srgb,var(--acc) 16%,transparent)}
+#top td:nth-child(7){font-weight:700}
+@media(max-width:600px){#top tbody tr:nth-child(n+7){display:none}}
+.method{max-width:920px}
+.method ul{margin:8px 0 0;padding-left:20px;display:grid;gap:6px;font-size:15px}
+@media(max-width:900px){.mxw{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band" id="rank">
+  <div class="wrap">
+    <h2>Step 3: rank by what we know and what is at stake</h2>
+    <div class="formula">
+      <div><h3>Likelihood</h3><p>A mix of condition and how old and partial the evidence is. Without a CCTV result, condition blends the recorded rating with an age-based estimate from the register's useful life, because pipe age carries the most weight in recent research on choosing pipes for CCTV (Lundberg et al., 2026). The focus buttons at the top set the mix.</p></div>
+      <div><h3>Consequence of failure</h3><p>Pipe size, main roads, flood evacuation routes, private property and customer requests. Two of these, flood evacuation routes and resident requests, already sit in Council's stormwater prioritisation model (AMP section 2.4.2).</p></div>
+      <div><h3>Priority</h3><p>Likelihood times consequence, from 0 to 100. A large, old pipe under a main road that nobody has looked into since the 1990s goes to the top.</p></div>
+    </div>
+    <div class="mxw">
+      <div class="scroll" tabindex="0" role="region" aria-label="Risk matrix"><table class="mx" id="mx"></table></div>
+      <div class="mxl">
+        <h3>The same pipes on a 5 × 5 risk matrix</h3>
+        <p style="margin:0">Each cell shows how many demo pipes fall at that likelihood and consequence, and how many of them make this year's list. As the budget grows, the list works down from the top-right corner.</p>
+        <ul id="mxleg"></ul>
+        <p class="small" style="margin:0">Illustrative bands and descriptors. In practice this would use Council's own risk matrix. NSW council risk frameworks follow the OLG guidelines, which are modelled on AS/NZS ISO 31000:2018.</p>
+      </div>
+    </div>
+    <h3>Top of the list right now</h3>
+    <p class="small">Demo pipes. Changes as you move the controls at the top. On a phone, the first six are shown.</p>
+    <div class="scroll" tabindex="0" role="region" aria-label="Top of the list"><table class="stack" id="top"><caption class="sr">Top 12 demo pipes by inspection priority</caption></table></div>
+    <details class="method"><summary>Method and assumptions</summary>
+      <ul>
+        <li>Condition: a CCTV rating is used as recorded. Otherwise it is the average of the recorded rating and an age-based estimate, 1 + 4 × age ÷ useful life (capped at 5), using the useful life held in the register. Condition score = (condition − 1) ÷ 4, or 0.5 where neither exists.</li>
+        <li>Evidence score: CCTV 0.05 plus 0.02 a year; pit look or PipePak 0.25 plus years since ÷ 35; never inspected 0.2 plus age ÷ 50, or 1.0 if the install year is unknown. Add 0.25 for a likely wrong scale, 0.15 where sources disagree, 0.05 if missing from the register and 0.05 if GIS has no install year. Capped at 1.</li>
+        <li>Likelihood = mix × condition score + (1 − mix) × evidence score, with the mix at 0.25, 0.5 or 0.75.</li>
+        <li>Consequence: 0.15 up to 300 mm, 0.30 up to 450, 0.50 up to 750, 0.70 up to 1050, 0.90 above that, plus 0.25 main road, 0.25 flood evacuation route, 0.10 private property and 0.05 per customer request (up to three). Capped at 1.</li>
+        <li>Priority = 100 × likelihood × consequence. Matrix grades split likelihood and consequence into five equal bands; the risk class is grade × grade (1 to 4 low, 5 to 9 medium, 10 to 14 high, 15 or more extreme).</li>
+        <li>Each year's list takes pipes in priority order until the budget's metres run out. The projection keeps the ranking fixed; in practice the list would re-rank after each year's results.</li>
+        <li>All weights are placeholders to agree with Asset Planning and Financial Services.</li>
+      </ul>
+    </details>
+  </div>
+</section>
+
+<style>
+.projw{position:relative;margin-top:10px}
+#proj{width:100%;height:280px;display:block;overflow:visible}
+#ptip{position:absolute;pointer-events:none;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:13px;line-height:1.4;display:none;white-space:nowrap;box-shadow:0 6px 18px rgb(0 0 0/.12)}
+.leg2{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;color:var(--ink2)}
+.leg2 span{display:inline-flex;align-items:center;gap:8px}
+.leg2 i{width:22px;height:0;border-top:3px solid var(--acc)}
+.leg2 i.b{border-top:2px dashed var(--ctx)}
+.next{margin-top:24px}
+.next dl{margin:10px 0 0;display:grid;gap:10px}
+.next dt{font-weight:700}
+.next dd{margin:0 0 4px;color:var(--ink)}
+</style>
+<section class="band alt" id="film">
+  <div class="wrap two">
+    <div>
+      <h2>Step 4: film from the top of the list</h2>
+      <p id="filmnote">The budget sets how long a full cycle takes. The order decides what you learn first.</p>
+      <p id="confnote"></p>
+      <div class="next">
+        <h3>After filming: when to look again</h3>
+        <p class="small">Example intervals from Lundberg et al. (2026), who grade structural defects 0 to 3 and consequence 1 to 5. Hornsby's own intervals would be set against WSA 05 grades.</p>
+        <dl>
+          <dt>Serious defects (grade 3)</dt><dd>Rehabilitate now. Only at the lowest consequence is a re-inspection within 2 years an alternative.</dd>
+          <dt>Moderate defects (grade 2)</dt><dd>Re-inspect in about 6 years at consequence 4 to 5, 6 to 10 years at 3, and 10 to 15 years at 1 to 2.</dd>
+          <dt>No or minor defects (grade 0 to 1)</dt><dd>Re-inspect in 15 to 20 years at consequence 3 to 5, and 20 to 25 years at 1 to 2.</dd>
+        </dl>
+      </div>
+    </div>
+    <div class="cardc">
+      <h3>Share of total risk filmed (%), years 1 to 10</h3>
+      <p class="small">Risk here is each pipe's priority score × its length. The marked line is one four-year Delivery Program.</p>
+      <div class="leg2"><span><i></i>Ranked list</span><span><i class="b"></i>Catchment by catchment</span></div>
+      <div class="projw" id="projw">
+        <svg id="proj" role="img" aria-label="Cumulative share of risk filmed each year for the ranked list compared with going catchment by catchment; the same figures are in the table below."></svg>
+        <div id="ptip"></div>
+      </div>
+      <details><summary>Show as a table</summary><div class="scroll" tabindex="0" role="region" aria-label="Risk filmed by year table"><table id="projt"><caption class="sr">Cumulative share of risk filmed by year</caption></table></div></details>
+      <p class="src">Source: demo data, at the budget and focus set at the top.</p>
+    </div>
+  </div>
+</section>
+
+<style>
+.deep{background:var(--deep);color:#e8eef4}
+.deep h2,.deep h3{color:#fff}
+.deep p{color:#c8d4df}
+.sqls{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));gap:22px;margin-top:22px}
+.sq{background:rgb(255 255 255/.05);border:1px solid rgb(255 255 255/.14);border-radius:10px;overflow:hidden}
+.sq header{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px 10px 16px;border-bottom:1px solid rgb(255 255 255/.12)}
+.sq header h3{font-size:16px;margin:0}
+.sq button{min-height:40px;padding:0 14px;border-radius:8px;border:1px solid rgb(255 255 255/.35);background:transparent;color:#fff;cursor:pointer;font-weight:600}
+.sq button:focus-visible{outline-color:#ff9a5c}
+.sq pre{margin:0;padding:14px 16px;font:13px/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:#e1e9f1;max-height:440px}
+.deep .small{color:#a9b6c2}
+</style>
+<section class="band deep" id="sql">
+  <div class="wrap">
+    <h2>The SQL behind each step</h2>
+    <p>Written for SQL Server 2016 or later, including Azure SQL, with table names that match the demo CSV files. The page runs the same logic in the browser, and on the demo data these queries return the same counts and the same list.</p>
+    <div class="sqls">
+      <div class="sq"><header><h3>1. Match the four sources</h3><button type="button" data-copy="q1">Copy</button></header>
+<pre id="q1" tabindex="0">-- One row per pipe, with the latest record from each source.
+DROP TABLE IF EXISTS #matched;
+
+WITH reg AS (   -- register, duplicate rows kept once
+    SELECT *, ROW_NUMBER() OVER (PARTITION BY asset_id ORDER BY asset_id) AS rn
+    FROM t1_register
+), sh AS (
+    SELECT *, ROW_NUMBER() OVER (PARTITION BY asset_id ORDER BY survey_date DESC) AS rn
+    FROM resurvey_sheet
+), pp AS (
+    SELECT *, ROW_NUMBER() OVER (PARTITION BY asset_id ORDER BY inspection_year DESC) AS rn
+    FROM pipepak
+), cc AS (
+    SELECT *, ROW_NUMBER() OVER (PARTITION BY asset_id ORDER BY inspection_date DESC) AS rn
+    FROM cctv_results
+)
+SELECT  g.asset_id, g.subcatchment, g.diameter_mm, g.length_m, g.location,
+        g.main_road, g.flood_route, g.requests_5yr,
+        g.install_year                              AS install_year_gis,
+        COALESCE(g.install_year, r.install_year)    AS install_year,
+        r.useful_life_yrs,
+        r.condition_1to5                            AS register_condition,
+        r.gross_replacement_cost,
+        s.condition_0to5                            AS sheet_condition,
+        YEAR(s.survey_date)                         AS sheet_year,
+        p.condition_0to10                           AS pipepak_condition,
+        p.inspection_year                           AS pipepak_year,
+        c.condition_1to5                            AS cctv_condition,
+        YEAR(c.inspection_date)                     AS cctv_year,
+        CASE WHEN r.asset_id IS NULL THEN 'Not in register'
+             ELSE 'Matched' END                     AS match_status
+INTO    #matched
+FROM    gis_pipes g
+LEFT JOIN reg r ON r.asset_id = g.asset_id AND r.rn = 1
+LEFT JOIN sh  s ON s.asset_id = g.asset_id AND s.rn = 1
+LEFT JOIN pp  p ON p.asset_id = g.asset_id AND p.rn = 1
+LEFT JOIN cc  c ON c.asset_id = g.asset_id AND c.rn = 1;
+
+-- Register rows with no pipe in GIS
+SELECT r.asset_id
+FROM   t1_register r
+LEFT JOIN gis_pipes g ON g.asset_id = r.asset_id
+WHERE  g.asset_id IS NULL;
+
+-- Duplicate register rows
+SELECT asset_id, COUNT(*) AS copies
+FROM   t1_register
+GROUP  BY asset_id
+HAVING COUNT(*) &gt; 1;</pre></div>
+      <div class="sq"><header><h3>2. One scale and the checks</h3><button type="button" data-copy="q2">Copy</button></header>
+<pre id="q2" tabindex="0">-- Every rating on the register scale (1 = excellent, 5 = very poor).
+-- AMP Table 4.1. The spreadsheet runs the other way: 5 = excellent.
+DROP TABLE IF EXISTS #std;
+
+SELECT m.*,
+       CASE WHEN sheet_condition IS NULL THEN NULL
+            WHEN sheet_condition = 5 THEN 1
+            WHEN sheet_condition = 4 THEN 2
+            WHEN sheet_condition = 3 THEN 3
+            WHEN sheet_condition = 2 THEN 4
+            ELSE 5 END AS sheet_std,
+       CASE WHEN pipepak_condition IS NULL THEN NULL
+            WHEN pipepak_condition &gt;= 8 THEN 1
+            WHEN pipepak_condition &gt;= 5 THEN 2
+            WHEN pipepak_condition &gt;= 3 THEN 3
+            WHEN pipepak_condition = 2  THEN 4
+            ELSE 5 END AS pipepak_std
+INTO   #std
+FROM   #matched m;
+
+DROP TABLE IF EXISTS #flagged;
+
+WITH f AS (
+    SELECT s.*,
+           -- poor on the spreadsheet but good in PipePak: probably the wrong scale
+           CASE WHEN cctv_condition IS NULL AND sheet_std &gt;= 4 AND pipepak_std &lt;= 2
+                THEN 1 ELSE 0 END AS check_scale
+    FROM #std s
+)
+SELECT f.*,
+       COALESCE(cctv_condition, sheet_std, pipepak_std, register_condition) AS best_condition,
+       CASE WHEN cctv_condition IS NOT NULL THEN 'CCTV'
+            WHEN sheet_std      IS NOT NULL THEN 'Pit look'
+            WHEN pipepak_std    IS NOT NULL THEN 'PipePak'
+            ELSE 'Never inspected' END                     AS evidence,
+       COALESCE(cctv_year, sheet_year, pipepak_year)       AS evidence_year,
+       CASE WHEN check_scale = 0 AND ABS(sheet_std - pipepak_std) &gt;= 2
+            THEN 1 ELSE 0 END                              AS sources_disagree,
+       CASE WHEN register_condition &lt;&gt; COALESCE(cctv_condition, sheet_std, pipepak_std)
+            THEN 1 ELSE 0 END                              AS register_out_of_step
+INTO   #flagged
+FROM   f;</pre></div>
+      <div class="sq"><header><h3>3. Score and grade every pipe</h3><button type="button" data-copy="q3">Copy</button></header>
+<pre id="q3" tabindex="0">-- Priority = likelihood x consequence, each 0 to 1, scaled to 0-100.
+DECLARE @mix  DECIMAL(3,2) = 0.50;  -- 0 = fill data gaps first, 1 = worst condition first
+DECLARE @year INT = 2026;
+DROP TABLE IF EXISTS #scored;
+
+WITH a AS (
+    SELECT f.*,
+           -- age-based estimate from the register's useful life (1 new, 5 at end of life)
+           CASE WHEN install_year IS NULL OR useful_life_yrs IS NULL OR useful_life_yrs = 0 THEN NULL
+                ELSE 1 + 4 * CASE WHEN @year - install_year &gt;= useful_life_yrs THEN 1.0
+                                  WHEN @year - install_year &lt;= 0 THEN 0.0
+                                  ELSE (@year - install_year) * 1.0 / useful_life_yrs END
+           END AS age_condition
+    FROM #flagged f
+), s AS (
+    SELECT a.*,
+           -- CCTV as recorded; otherwise blend the recorded rating with the age estimate
+           COALESCE((CASE WHEN evidence = 'CCTV'     THEN best_condition
+                          WHEN best_condition IS NULL THEN age_condition
+                          WHEN age_condition  IS NULL THEN best_condition
+                          ELSE (best_condition + age_condition) / 2.0 END - 1) / 4.0, 0.5)
+                                                     AS condition_score,
+           -- how old and partial is what we know?
+           CASE evidence
+                WHEN 'CCTV'     THEN 0.05 + 0.02 * (@year - evidence_year)
+                WHEN 'Pit look' THEN 0.25 + (@year - evidence_year) / 35.0
+                WHEN 'PipePak'  THEN 0.25 + (@year - evidence_year) / 35.0
+                ELSE CASE WHEN install_year IS NULL THEN 1.0
+                          ELSE 0.20 + (@year - install_year) / 50.0 END
+           END
+           + 0.25 * check_scale + 0.15 * sources_disagree
+           + CASE WHEN match_status = 'Not in register' THEN 0.05 ELSE 0 END
+           + CASE WHEN install_year_gis IS NULL THEN 0.05 ELSE 0 END AS uncertainty_raw,
+           -- what is at stake if it fails?
+           CASE WHEN diameter_mm &lt;= 300  THEN 0.15
+                WHEN diameter_mm &lt;= 450  THEN 0.30
+                WHEN diameter_mm &lt;= 750  THEN 0.50
+                WHEN diameter_mm &lt;= 1050 THEN 0.70
+                ELSE 0.90 END
+           + CASE WHEN main_road   = 'Y' THEN 0.25 ELSE 0 END
+           + CASE WHEN flood_route = 'Y' THEN 0.25 ELSE 0 END
+           + CASE WHEN location = 'Private property' THEN 0.10 ELSE 0 END
+           + 0.05 * CASE WHEN requests_5yr &gt; 3 THEN 3 ELSE requests_5yr END AS consequence_raw
+    FROM a
+), g AS (
+    SELECT s.*,
+           @mix * condition_score
+           + (1 - @mix) * CASE WHEN uncertainty_raw &gt; 1 THEN 1 ELSE uncertainty_raw END AS likelihood,
+           CASE WHEN consequence_raw &gt; 1 THEN 1 ELSE consequence_raw END AS consequence
+    FROM s
+)
+SELECT g.*,
+       ROUND(100 * likelihood * consequence, 4) AS priority,
+       CASE WHEN ROUND(likelihood, 6)  &gt;= 0.8 THEN 5 WHEN ROUND(likelihood, 6)  &gt;= 0.6 THEN 4
+            WHEN ROUND(likelihood, 6)  &gt;= 0.4 THEN 3 WHEN ROUND(likelihood, 6)  &gt;= 0.2 THEN 2
+            ELSE 1 END AS likelihood_grade,
+       CASE WHEN ROUND(consequence, 6) &gt;= 0.8 THEN 5 WHEN ROUND(consequence, 6) &gt;= 0.6 THEN 4
+            WHEN ROUND(consequence, 6) &gt;= 0.4 THEN 3 WHEN ROUND(consequence, 6) &gt;= 0.2 THEN 2
+            ELSE 1 END AS consequence_grade
+INTO   #scored
+FROM   g;</pre></div>
+      <div class="sq"><header><h3>4. This year's CCTV list</h3><button type="button" data-copy="q4">Copy</button></header>
+<pre id="q4" tabindex="0">-- Highest priority first, until the year's filming budget is used.
+DECLARE @km_per_year DECIMAL(6,1) = 6.0;   -- about 2% of the demo network
+
+WITH ranked AS (
+    SELECT asset_id, subcatchment, diameter_mm, length_m,
+           evidence, evidence_year, best_condition,
+           likelihood_grade, consequence_grade, priority,
+           SUM(length_m) OVER (ORDER BY priority DESC, asset_id
+                               ROWS UNBOUNDED PRECEDING) AS running_m
+    FROM #scored
+)
+SELECT *
+FROM   ranked
+WHERE  running_m &lt;= @km_per_year * 1000
+ORDER  BY priority DESC, asset_id;</pre></div>
+    </div>
+    <p class="small" style="margin-top:16px">The weights are a starting point to agree with the team, not a finished model.</p>
+  </div>
+</section>
+
+<style>
+.steps{list-style:none;padding:0;margin:22px 0 30px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px 26px;counter-reset:s}
+.steps li{counter-increment:s;border-top:3px solid var(--e1);padding-top:12px}
+.steps li:last-child{border-top-color:var(--acc)}
+.steps li::before{content:"Stage " counter(s);display:block;font-size:13px;font-weight:700;color:var(--ink2);margin-bottom:6px}
+.steps b{display:block;font-size:19px;font-weight:700;line-height:1.2;margin-bottom:6px}
+.steps p{font-size:15px;margin:0}
+.need{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:22px 40px}
+.need ul{margin:0;padding-left:20px;display:grid;gap:6px}
+.need li{max-width:56ch}
+@media(max-width:860px){.steps{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.steps{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band" id="rollout">
+  <div class="wrap">
+    <h2>How it could roll out with real data</h2>
+    <p>Nothing new has to be collected to start. Each input below is something the AMP already refers to, and the output is one matched list of every pipe.</p>
+    <ol class="steps">
+      <li><b>Pilot one catchment</b><p>Pull the extracts, run the match and review the flags with the people who own each source.</p></li>
+      <li><b>Agree the rules</b><p>Settle the weights, the confidence grades, the risk matrix and the scale mapping with Asset Planning and Financial Services.</p></li>
+      <li><b>One register</b><p>Ask for CCTV coded to <span style="white-space:nowrap">WSA 05-2020</span> (version 4.1), agree how its structural grades map to the 1 to 5 scale, then load the matched list into TechnologyOne.</p></li>
+      <li><b>Every year</b><p>Refresh, re-rank, issue the CCTV list, set re-inspection dates from the CCTV grades and report the confidence grades in Power BI. AI-assisted defect coding, already used on Campbelltown's pipe networks, can speed up the review.</p></li>
+    </ol>
+    <div class="need">
+      <div>
+        <h3>What goes in</h3>
+        <ul>
+          <li>GIS pipes layer: asset ID, size, material, length, install year</li>
+          <li>Resurvey spreadsheet and the PipePak tables</li>
+          <li>TechnologyOne asset register extract, including useful lives</li>
+          <li>CCTV pilot and program results so far</li>
+          <li>Road hierarchy and flood evacuation routes (GIS layers)</li>
+          <li>Customer requests near each pipe</li>
+        </ul>
+      </div>
+      <div>
+        <h3>What comes out</h3>
+        <ul>
+          <li>One matched list of every pipe, on one condition scale, with a confidence grade, ready for a single register in TechnologyOne</li>
+          <li>A ranked CCTV list for each year's budget, with each pipe's place on Council's risk matrix</li>
+          <li>Re-inspection dates set from each CCTV result</li>
+          <li>A Power BI view that refreshes when new results land</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+
+<style>
+footer{border-top:1px solid var(--line);background:var(--band)}
+footer .cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:12px 48px}
+footer p{font-size:13px;color:var(--ink2);max-width:62ch}
+footer b{color:var(--ink);font-weight:700}
+footer a{color:var(--e2)}
+.refs{list-style:none;margin:0;padding:0;display:grid;gap:6px;font-size:13px;color:var(--ink2)}
+.refs li{padding-left:1.6em;text-indent:-1.6em;overflow-wrap:anywhere}
+@media(max-width:860px){footer .cols{grid-template-columns:minmax(0,1fr)}}
+@media print{.skip,nav,.ctl,.seg,.rate,#tip,#ptip,.sq button,details>summary{display:none}body{background:#fff;color:#000}.band{padding:18px 0}.deep{background:#fff;color:#000}.deep h2,.deep h3,.deep p{color:#000}.sq pre{color:#000;max-height:none;white-space:pre-wrap}section,.reg,.figs,.mxw{break-inside:avoid}}
+</style>
+<footer class="band">
+  <div class="wrap cols">
+    <div>
+      <p><b>Prepared by Meet Sharma.</b> Version 1.2, 16 December 2026. An independent prototype, not a Council product.</p>
+      <p><b>Demo data.</b> 6,000 made-up pipes, about 309 km, sized like Hornsby's network (over 300 km of pipes and box culverts, AMP section 1.2) and shaped to resemble the condition profile in Figure 4.2.1. Every count, dollar figure and ranking on this page comes from that demo data, not from Council records.</p>
+      <p><b>Design.</b> Chart colours follow the UK Government Analysis Function's accessible palette, and chart conventions follow the NSW Design System guidance on charts and graphs. Built to WCAG 2.2 AA. Keyboard: tab to the chart at the top, then use the arrow keys.</p>
+    </div>
+    <div>
+      <p style="margin-bottom:6px"><b>References</b></p>
+      <ul class="refs">
+        <li>Government Analysis Function. (2021, November 23). <i>Data visualisation: Colours</i>. https://analysisfunction.civilservice.gov.uk/policy-store/data-visualisation-colours-in-charts/</li>
+        <li>Hornsby Shire Council. (2025). <i>Road &amp; stormwater infrastructure asset management plan 2025-2035</i>.</li>
+        <li>International Organization for Standardization. (2024). <i>Asset management: Guidance on the alignment of financial and non-financial functions in asset management</i> (ISO/TS 55010:2024).</li>
+        <li>Lee, M., &amp; McQueen, R. (2024, November 28). <i>Innovative asset management: How AI is changing the game for City of Campbelltown's pipe networks</i> [Conference presentation]. IPWEA International Asset Management Congress 2024. https://ipwea-amc-2024.p.asnevents.com.au/days/2024-11-28/abstract/108355</li>
+        <li>Lundberg, R., Bergion, V., Moberg, F., Malm, A., &amp; Lindhe, A. (2026). Risk-based prioritisation of inspections and rehabilitation of wastewater pipes. <i>Innovative Infrastructure Solutions, 11</i>(8), Article 421. https://doi.org/10.1007/s41062-026-02801-z</li>
+        <li>NSW Government. (n.d.). <i>Charts and graphs</i>. NSW Design System. https://designsystem.nsw.gov.au/docs/content/methods/charts-and-graphs.html</li>
+        <li>Office of Local Government. (2023). <i>Guidelines for risk management and internal audit for local government in NSW</i>. NSW Government.</li>
+        <li>Standards Australia. (2024). <i>Asset management: Guidance on the management of data assets</i> (AS ISO 55013:2024).</li>
+        <li>Water Services Association of Australia. (2020). <i>Conduit inspection reporting code of Australia</i> (WSA 05-2020, Version 4.1).</li>
+      </ul>
+    </div>
+  </div>
+</footer>
+
+<div hidden><i id="sw-e1" style="color:var(--e1)"></i><i id="sw-e2" style="color:var(--e2)"></i><i id="sw-e3" style="color:var(--e3)"></i><i id="sw-ink2" style="color:var(--ink2)"></i><i id="sw-acc" style="color:var(--acc)"></i><i id="sw-accink" style="color:var(--accink)"></i><i id="sw-line" style="color:var(--line)"></i><i id="sw-ink" style="color:var(--ink)"></i><i id="sw-bg" style="color:var(--bg)"></i><i id="sw-card" style="color:var(--card)"></i><i id="sw-r1" style="color:var(--r1)"></i><i id="sw-r2" style="color:var(--r2)"></i><i id="sw-r3" style="color:var(--r3)"></i><i id="sw-r4" style="color:var(--r4)"></i></div>
+
+<script>
+{
+/* Stormwater CCTV targeting engine: demo data generator + matching, scale and ranking logic.
+   Demo data only: every pipe record is made up. */
+const ENGINE = (() => {
+  const NOW = 2026;
+  const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+  const pad = (n, w) => String(n).padStart(w, '0');
+  const rng = seed => {
+    let a = seed >>> 0;
+    return () => {
+      a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  };
+
+  /* ---------- demo data ---------- */
+  function generate(seed = 20261216) {
+    const r = rng(seed);
+    const gauss = () => { let u = 0, v = 0; while (!u) u = r(); while (!v) v = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+    const pick = (items, w) => { const t = w.reduce((s, x) => s + x, 0); let x = r() * t; for (let i = 0; i < items.length; i++) { x -= w[i]; if (x <= 0) return items[i]; } return items[items.length - 1]; };
+    const poisson = l => { const L = Math.exp(-l); let k = 0, p = 1; do { k++; p *= r(); } while (p > L); return k - 1; };
+    const date = (y, m0, m1) => y + '-' + pad(m0 + Math.floor(r() * (m1 - m0 + 1)), 2) + '-' + pad(1 + Math.floor(r() * 28), 2);
+
+    const subs = [];
+    for (let i = 0; i < 40; i++) subs.push({ sc: 'SC' + pad(i + 1, 2), catchment: 'C' + pad(Math.floor(i * 12 / 40) + 1, 2), w: 0.5 + r() });
+    const order = subs.map((s, i) => [r(), i]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
+    order.slice(0, 28).forEach((i, k) => { subs[i].resurvey = k === 0 ? 2015 : k === 1 ? 2005 : 2005 + Math.floor(r() * 11); });
+    [27, 28, 29].forEach(k => { subs[order[k]].pilot = true; });
+
+    const life = { 'Concrete': 100, 'Vitrified clay': 90, 'Brick': 120, 'Fibre cement': 70, 'PVC': 80 };
+    const rate = { 225: 520, 300: 640, 375: 760, 450: 900, 525: 1050, 600: 1250, 750: 1600, 900: 2050, 1050: 2500, 1200: 3000, 1500: 3900, 1800: 4800 };
+    const gis = [], sheet = [], pipepak = [], t1 = [], cctv = [];
+    const N = 6000;
+    for (let i = 0; i < N; i++) {
+      const s = pick(subs, subs.map(x => x.w));
+      const id = 'SWP' + (10001 + i);
+      const era = pick([0, 1, 2, 3], [10, 35, 35, 20]);
+      const install = [1925, 1950, 1975, 2000][era] + Math.floor(r() * 25);
+      const material = era === 0 ? pick(['Brick', 'Vitrified clay', 'Concrete'], [25, 30, 45])
+        : era === 1 ? pick(['Concrete', 'Vitrified clay', 'Fibre cement'], [70, 15, 15])
+        : era === 2 ? pick(['Concrete', 'Fibre cement', 'PVC'], [80, 10, 10])
+        : pick(['Concrete', 'PVC'], [75, 25]);
+      const location = pick(['Road reserve', 'Private property', 'Park or reserve'], [64, 22, 14]);
+      const culvert = material === 'Concrete' && r() < 0.025;
+      let dia = culvert ? 1800 : pick([225, 300, 375, 450, 525, 600, 750, 900, 1050, 1200, 1500], [6, 22, 26, 16, 10, 8, 5, 3.5, 1.8, 1.1, 0.6]);
+      if (material === 'PVC' && dia > 450) dia = pick([225, 300, 375], [3, 5, 2]);
+      if (material === 'Brick' && dia < 600) dia = pick([600, 750, 900, 1050], [3, 3, 2, 1]);
+      const length = clamp(Math.round(Math.exp(Math.log(45) + 0.55 * gauss())), 6, 180);
+      const mainRoad = location === 'Road reserve' ? r() < 0.22 : r() < 0.03;
+      const flood = r() < (dia >= 900 ? 0.22 : 0.07);
+      const L = culvert ? 100 : life[material];
+      const e = 0.3 * gauss() + (r() < 0.05 ? 1.3 : 0);
+      const cont = y => { const age = y - install; return age < 0 ? null : 1.5 + 2.8 * Math.pow(age / L, 1.5) + e; };
+      const obs = (y, bias, sd) => { const c = cont(y); if (c == null) return null; let f = clamp(Math.round(c - bias + sd * gauss()), 1, 5); if (f >= 4 && r() < 0.9) f = 3; if ((f === 1 || f === 3) && r() < 0.35) f = 2; return f; };
+      const trueNow = clamp(Math.round(cont(NOW)), 1, 5);
+      const unknownP = [0.25, 0.10, 0.04, 0.01][era];
+      gis.push({
+        asset_id: id, catchment: s.catchment, subcatchment: s.sc, asset_type: culvert ? 'Box culvert' : 'Pipe',
+        material, diameter_mm: dia, length_m: length, location, install_year: r() < unknownP ? '' : install,
+        main_road: mainRoad ? 'Y' : 'N', flood_route: flood ? 'Y' : 'N',
+        requests_5yr: poisson(0.12 + (trueNow >= 4 ? 0.6 : 0) + (flood ? 0.25 : 0) + (mainRoad ? 0.1 : 0))
+      });
+      // PipePak: 1990s data collection, pit-level
+      let pp = null;
+      const ppYear = 1995 + Math.floor(r() * 5);
+      if (install <= ppYear && !(location === 'Private property' && r() < 0.06) && r() >= 0.02) {
+        const f = obs(ppYear, 0.2, 0.5);
+        const v = f === 1 ? 8 + Math.floor(r() * 3) : f === 2 ? 5 + Math.floor(r() * 3) : f === 3 ? 3 + Math.floor(r() * 2) : f === 4 ? 2 : Math.floor(r() * 2);
+        pp = { asset_id: id, inspection_year: ppYear, condition_0to10: v };
+        pipepak.push(pp);
+      }
+      // Resurvey spreadsheet: resurveyed sub-catchments, road reserve only, periscope from the pit
+      let sh = null;
+      if (s.resurvey && location === 'Road reserve' && install <= s.resurvey) {
+        const f = obs(s.resurvey, 0.3, 0.45);
+        let v = f === 1 ? 5 : f === 2 ? 4 : f === 3 ? 3 : f === 4 ? 2 : (r() < 0.5 ? 1 : 0);
+        if (f <= 2 && r() < 0.009) v = f; // entered on the financial scale by mistake
+        sh = { asset_id: id, survey_date: date(s.resurvey, 1, 12), survey_method: 'Pit inspection (periscope)', condition_0to5: v };
+        sheet.push(sh);
+      }
+      // CCTV pilot
+      if (s.pilot && r() < 0.5) {
+        const y = r() < 0.4 ? 2024 : 2025;
+        const c = clamp(Math.round(cont(2025) + 0.25 * gauss()), 1, 5);
+        const defect = c === 1 ? 'No defects' : c === 2 ? pick(['Minor cracking', 'No defects', 'Light deposits'], [4, 3, 3])
+          : c === 3 ? pick(['Cracking', 'Displaced joint', 'Root intrusion', 'Deposits'], [3, 3, 2, 2])
+          : c === 4 ? pick(['Displaced joint', 'Root intrusion', 'Broken pipe', 'Surface damage'], [3, 3, 2, 2])
+          : pick(['Broken pipe', 'Collapse', 'Deformed pipe'], [5, 2, 3]);
+        cctv.push({ asset_id: id, inspection_date: y === 2024 ? date(2024, 9, 12) : date(2025, 1, 11), condition_1to5: c, main_defect: defect });
+      }
+      // TechnologyOne register, last revalued 2022
+      if (r() >= 0.012) {
+        const toStd = sh ? sheetStd(sh.condition_0to5) : pp ? ppStd(pp.condition_0to10) : clamp(Math.round(1.5 + 2.8 * Math.pow(Math.max(0, 2022 - install) / L, 1.5)), 1, 5);
+        let fin = toStd;
+        if (r() < 0.05) fin = clamp(fin + (r() < 0.5 ? -1 : 1), 1, 5);
+        let inst = install;
+        if (r() < 0.02) inst = install + (r() < 0.5 ? -1 : 1) * (10 + Math.floor(r() * 31));
+        t1.push({ asset_id: id, install_year: inst, useful_life_yrs: L, condition_1to5: fin, gross_replacement_cost: Math.round(rate[dia] * length / 10) * 10, last_revaluation: 2022 });
+      }
+    }
+    for (let k = 0; k < 30; k++) {
+      t1.push({ asset_id: 'SWP' + (90001 + k), install_year: 1950 + Math.floor(r() * 60), useful_life_yrs: 100, condition_1to5: pick([1, 2, 3], [2, 6, 2]), gross_replacement_cost: Math.round((20000 + r() * 90000) / 10) * 10, last_revaluation: 2022 });
+    }
+    const dupes = [];
+    for (let k = 0; k < 10; k++) dupes.push(Object.assign({}, t1[Math.floor(r() * (t1.length - 30))]));
+    t1.push(...dupes);
+    return { gis, sheet, pipepak, t1, cctv };
+  }
+
+  /* ---------- scales (AMP Table 4.1) ---------- */
+  const num = v => (v === '' || v == null || isNaN(+v)) ? null : +v;
+  function sheetStd(v) { v = num(v); return v == null ? null : v >= 5 ? 1 : v === 4 ? 2 : v === 3 ? 3 : v === 2 ? 4 : 5; }
+  function ppStd(v) { v = num(v); return v == null ? null : v >= 8 ? 1 : v >= 5 ? 2 : v >= 3 ? 3 : v === 2 ? 4 : 5; }
+  const yearOf = d => num(String(d || '').slice(0, 4));
+
+  /* ---------- step 1 + 2: match and standardise (independent of weights) ---------- */
+  function prepare(src) {
+    const group = rows => { const m = new Map(); for (const x of rows) { const k = String(x.asset_id).trim(); if (!m.has(k)) m.set(k, []); m.get(k).push(x); } return m; };
+    const T1 = group(src.t1), SH = group(src.sheet), PP = group(src.pipepak), CC = group(src.cctv);
+    const latest = (m, id, f) => { const a = m.get(id); if (!a) return null; return a.reduce((p, x) => (!p || String(f(x)) > String(f(p))) ? x : p, null); };
+    const gisIds = new Set(src.gis.map(g => String(g.asset_id).trim()));
+    const m = { gis: src.gis.length, t1Rows: src.t1.length, matched: 0, gisOnly: 0, t1Only: 0, t1Dupes: 0, sheet: 0, pipepak: 0, cctv: 0, none: 0, km: 0 };
+    for (const [k, a] of T1) { if (!gisIds.has(k)) m.t1Only++; if (a.length > 1) m.t1Dupes++; }
+    const f = { wrongScale: 0, conflict: 0, outOfStep: 0, noRegister: 0, installUnknown: 0, installMismatch: 0 };
+    const pipes = src.gis.map((g, i) => {
+      const id = String(g.asset_id).trim();
+      const t = (T1.get(id) || [])[0] || null;
+      const sh = latest(SH, id, x => x.survey_date), pp = latest(PP, id, x => x.inspection_year), cc = latest(CC, id, x => x.inspection_date);
+      const s = sh ? sheetStd(sh.condition_0to5) : null, p = pp ? ppStd(pp.condition_0to10) : null, c = cc ? num(cc.condition_1to5) : null;
+      const fin = t ? num(t.condition_1to5) : null;
+      let ev = 'none', cond = fin, evYear = null;
+      if (c != null) { ev = 'cctv'; cond = c; evYear = yearOf(cc.inspection_date); }
+      else if (s != null) { ev = 'sheet'; cond = s; evYear = yearOf(sh.survey_date); }
+      else if (p != null) { ev = 'pipepak'; cond = p; evYear = num(pp.inspection_year); }
+      const wrongScale = c == null && s != null && p != null && s >= 4 && p <= 2;
+      const conflict = !wrongScale && s != null && p != null && Math.abs(s - p) >= 2;
+      const tech = c ?? s ?? p;
+      const outOfStep = fin != null && tech != null && fin !== tech;
+      const gi = num(g.install_year), ti = t ? num(t.install_year) : null;
+      const installUnknown = gi == null;
+      const installMismatch = gi != null && ti != null && Math.abs(gi - ti) > 10;
+      if (t) m.matched++; else { m.gisOnly++; f.noRegister++; }
+      m[ev]++;
+      m.km += (num(g.length_m) || 0) / 1000;
+      if (wrongScale) f.wrongScale++; if (conflict) f.conflict++; if (outOfStep) f.outOfStep++;
+      if (installUnknown) f.installUnknown++; if (installMismatch) f.installMismatch++;
+      return {
+        i, id, sc: g.subcatchment, dia: num(g.diameter_mm) || 0, len: num(g.length_m) || 0, type: g.asset_type, material: g.material,
+        loc: g.location, main: g.main_road === 'Y', flood: g.flood_route === 'Y', req: num(g.requests_5yr) || 0,
+        inst: gi ?? ti, life: t ? num(t.useful_life_yrs) : null, tech, grc: t ? num(t.gross_replacement_cost) : null, s, p, c, fin, ev, cond, evYear, wrongScale, conflict, outOfStep, noRegister: !t, installUnknown, installMismatch,
+        rawSheet: sh ? num(sh.condition_0to5) : null, rawPP: pp ? num(pp.condition_0to10) : null, defect: cc ? cc.main_defect : ''
+      };
+    });
+    // weight-independent parts of the score
+    for (const x of pipes) {
+      const yrs = x.evYear == null ? null : NOW - x.evYear;
+      let u = x.ev === 'cctv' ? 0.05 + yrs * 0.02 : (x.ev === 'sheet' || x.ev === 'pipepak') ? 0.25 + yrs / 35 : x.inst != null ? 0.2 + Math.max(0, NOW - x.inst) / 50 : 1;
+      if (x.wrongScale) u += 0.25; if (x.conflict) u += 0.15; if (x.noRegister) u += 0.05; if (x.installUnknown) u += 0.05;
+      x.unc = clamp(u, 0, 1);
+      x.ageCond = (x.inst != null && x.life) ? 1 + 4 * Math.min(1, Math.max(0, NOW - x.inst) / x.life) : null;
+      x.condUsed = x.ev === 'cctv' ? x.cond : x.cond == null ? x.ageCond : x.ageCond == null ? x.cond : (x.cond + x.ageCond) / 2;
+      x.cs = x.condUsed == null ? 0.5 : (x.condUsed - 1) / 4;
+      let q = x.dia <= 300 ? 0.15 : x.dia <= 450 ? 0.3 : x.dia <= 750 ? 0.5 : x.dia <= 1050 ? 0.7 : 0.9;
+      if (x.main) q += 0.25; if (x.flood) q += 0.25; if (x.loc === 'Private property') q += 0.1; q += Math.min(x.req, 3) * 0.05;
+      x.cons = clamp(q, 0, 1);
+    }
+    // calibration: older rating vs CCTV
+    const cal = Array.from({ length: 5 }, () => [0, 0, 0, 0, 0]);
+    let calN = 0, calGood = 0, calGoodWorse = 0;
+    for (const x of pipes) {
+      const old = x.s ?? x.p;
+      if (x.c != null && old != null) { cal[old - 1][x.c - 1]++; calN++; if (old <= 2) { calGood++; if (x.c >= 3) calGoodWorse++; } }
+    }
+    return { pipes, match: m, flags: f, cal, calN, calGood, calGoodWorse };
+  }
+
+  /* ---------- step 3: rank ---------- */
+  function rank(prep, mix) {
+    const band = v => { v = Math.round(v * 1e6) / 1e6; return v >= 0.8 ? 5 : v >= 0.6 ? 4 : v >= 0.4 ? 3 : v >= 0.2 ? 2 : 1; };
+    for (const x of prep.pipes) {
+      x.lik = mix * x.cs + (1 - mix) * x.unc;
+      x.pri = Math.round(1e6 * x.lik * x.cons) / 1e4;
+      x.lg = band(x.lik); x.cg = band(x.cons);
+    }
+    const sorted = prep.pipes.slice().sort((a, b) => b.pri - a.pri || (a.id < b.id ? -1 : 1));
+    let cum = 0;
+    for (const x of sorted) { x.km0 = cum; cum += x.len / 1000; x.km1 = cum; }
+    const base = prep.pipes.slice().sort((a, b) => (a.sc < b.sc ? -1 : a.sc > b.sc ? 1 : a.id < b.id ? -1 : 1));
+    const totalRisk = sorted.reduce((s, x) => s + x.pri * x.len, 0);
+    return { sorted, base, totalRisk, totalKm: cum };
+  }
+
+  /* ---------- step 4: target a yearly filming budget ---------- */
+  function target(rk, kmPerYear, years = 10, horizon = 4) {
+    const curve = list => {
+      const out = [0]; let cum = 0, risk = 0, y = 1, cap = kmPerYear;
+      for (const x of list) {
+        cum += x.len / 1000;
+        while (cum > cap + 1e-9 && y <= years) { out.push(risk / rk.totalRisk); y++; cap = kmPerYear * y; }
+        if (y > years) break;
+        risk += x.pri * x.len;
+      }
+      while (out.length <= years) out.push(risk / rk.totalRisk);
+      return out;
+    };
+    const t = curve(rk.sorted), b = curve(rk.base);
+    const sel = [];
+    let cum = 0;
+    for (const x of rk.sorted) { cum += x.len / 1000; if (cum > kmPerYear + 1e-9) break; sel.push(x); }
+    const sum = (a, f) => a.reduce((s, x) => s + f(x), 0);
+    const hiAll = sum(rk.sorted.filter(x => x.cons >= 0.6), x => x.len), hiSel = sum(sel.filter(x => x.cons >= 0.6), x => x.len);
+    const unAll = sum(rk.sorted.filter(x => x.unc >= 0.95), x => x.len), unSel = sum(sel.filter(x => x.unc >= 0.95), x => x.len);
+    // years to reach every pipe in the top fifth of scores
+    const cut = rk.sorted[Math.floor(rk.sorted.length * 0.2)].pri;
+    const topKmT = sum(rk.sorted.filter(x => x.pri >= cut), x => x.len) / 1000;
+    let cb = 0, lastB = 0;
+    for (const x of rk.base) { cb += x.len / 1000; if (x.pri >= cut) lastB = cb; }
+    const topLen = sum(rk.sorted.filter(x => x.pri >= cut), x => x.len);
+    const within = list => { let c = 0, got = 0; const cap = kmPerYear * horizon; for (const x of list) { c += x.len / 1000; if (c > cap + 1e-9) break; if (x.pri >= cut) got += x.len; } return topLen ? got / topLen : 0; };
+    return {
+      horizon, topH: within(rk.sorted), topHBase: within(rk.base),
+      sel, km: sum(sel, x => x.len) / 1000, t, b, hiShare: hiAll ? hiSel / hiAll : 0, unShare: unAll ? unSel / unAll : 0,
+      yrsTop: Math.ceil(topKmT / kmPerYear - 1e-9), yrsTopBase: Math.ceil(lastB / kmPerYear - 1e-9), fullCycle: Math.ceil(rk.totalKm / kmPerYear - 1e-9)
+    };
+  }
+
+  function profile(prep) {
+    const rows = [1, 2, 3, 4, 5].map(c => ({ c, cctv: 0, sheet: 0, pipepak: 0, none: 0 }));
+    let unrated = 0, total = 0;
+    for (const x of prep.pipes) { total += x.len; if (x.cond == null) { unrated += x.len; continue; } rows[x.cond - 1][x.ev] += x.len; }
+    return { rows, unrated, total };
+  }
+
+  /* indicative register impact: GRC x change in AMP Table 4.1 approx. % life remaining */
+  function registerImpact(prep) {
+    const life = { 1: 1, 2: 0.8, 3: 0.6, 4: 0.4, 5: 0.2 };
+    let n = 0, down = 0, up = 0, wn = 0, wup = 0;
+    for (const x of prep.pipes) {
+      if (x.grc == null || x.fin == null) continue;
+      if (x.outOfStep && life[x.tech] != null) { n++; const d = x.grc * (life[x.tech] - life[x.fin]); if (d < 0) down += d; else up += d; }
+      if (x.wrongScale && life[x.rawSheet] != null) { wn++; wup += x.grc * (life[x.rawSheet] - life[x.fin]); }
+    }
+    return { n, down, up, wn, wup };
+  }
+
+  return { generate, prepare, rank, target, profile, registerImpact, sheetStd, ppStd, NOW };
+})();
+if (typeof module === 'object') module.exports = ENGINE;
+
+
+const $ = id => document.getElementById(id);
+const fmt = n => Math.round(n).toLocaleString('en-AU');
+const pct = (x, d = 0) => (x * 100).toFixed(d) + '%';
+const money = v => { const a = Math.abs(v); return '$' + (a >= 1e6 ? (a / 1e6).toFixed(1) + 'm' : Math.round(a / 1e3) + 'k'); };
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const COND = { 1: 'Excellent', 2: 'Good', 3: 'Fair', 4: 'Poor', 5: 'Very poor' };
+const EVL = { cctv: 'CCTV', sheet: 'Pit look', pipepak: 'PipePak', none: 'Never inspected' };
+const LIK = ['Rare', 'Unlikely', 'Possible', 'Likely', 'Almost certain'];
+const CON = ['Insignificant', 'Minor', 'Moderate', 'Major', 'Catastrophic'];
+const CLS = s => s >= 15 ? ['Extreme', 'r4'] : s >= 10 ? ['High', 'r3'] : s >= 5 ? ['Medium', 'r2'] : ['Low', 'r1'];
+
+const prep = ENGINE.prepare(ENGINE.generate());
+const state = { km: 6, mix: 0.5, rate: null };
+try { const s = JSON.parse(localStorage.getItem('cctv-proto-v2') || '{}'); if (s.km >= 3 && s.km <= 60) state.km = s.km; if ([0.25, 0.5, 0.75].includes(s.mix)) state.mix = s.mix; if (s.rate > 0) state.rate = s.rate; } catch (e) {}
+let rk = null, tg = null, cursor = null;
+const sw = {};
+let hatch = null;
+const rgb = c => (c.match(/[\d.]+/g) || [0, 0, 0]).slice(0, 3).map(Number);
+const lumi = c => { const f = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; const [r, g, b] = rgb(c).map(f); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+const ratio = (a, b) => { const x = lumi(a), y = lumi(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+const bestText = bg => { let fg = ratio(sw.ink, bg) >= ratio(sw.bg, bg) ? sw.ink : sw.bg; if (ratio(fg, bg) < 4.5) fg = ratio('rgb(0,0,0)', bg) >= ratio('rgb(255,255,255)', bg) ? 'rgb(0,0,0)' : 'rgb(255,255,255)'; return fg; };
+const readColors = () => {
+  for (const k of ['e1', 'e2', 'e3', 'ink2', 'acc', 'accink', 'line', 'ink', 'bg', 'card', 'r1', 'r2', 'r3', 'r4']) sw[k] = getComputedStyle($('sw-' + k)).color;
+  const pc = document.createElement('canvas'); pc.width = pc.height = 6;
+  const q = pc.getContext('2d'); q.strokeStyle = sw.ink2; q.lineWidth = 1.4;
+  q.beginPath(); q.moveTo(0, 6); q.lineTo(6, 0); q.moveTo(-3, 3); q.lineTo(3, -3); q.moveTo(3, 9); q.lineTo(9, 3); q.stroke();
+  hatch = $('sky').getContext('2d').createPattern(pc, 'repeat');
+};
+
+/* ---------- static sections ---------- */
+const M = prep.match, F = prep.flags;
+$('nums').innerHTML = [
+  [fmt(M.gis), 'pipes in GIS', ''],
+  [fmt(M.matched), 'matched to the TechnologyOne register', ''],
+  [fmt(M.gisOnly), 'in GIS but missing from the register', 'Completeness', 1],
+  [fmt(M.t1Only), 'in the register with no pipe in GIS', 'Consistency', 1],
+  [fmt(M.t1Dupes), 'register rows entered twice', 'Uniqueness', 1]
+].map(([n, l, d, a]) => `<div class="${a ? 'acc' : ''}"><span class="dq">${d || '&nbsp;'}</span><b>${n}</b><span>${l}</span></div>`).join('');
+
+const P = ENGINE.profile(prep);
+const evLen = { cctv: 0, sheet: 0, pipepak: 0, none: 0 }, evN = { cctv: 0, sheet: 0, pipepak: 0, none: 0 };
+for (const x of prep.pipes) { evLen[x.ev] += x.len; evN[x.ev]++; }
+$('bars').innerHTML = [
+  ['cctv', 'e1', 'CCTV, 2024 to 2025', 'Suggested grade B or better'],
+  ['sheet', 'e2', 'Pit look, 2005 to 2015', 'Suggested grade C, uncertain'],
+  ['pipepak', 'e3', 'PipePak only, 1995 to 1999', 'Suggested grade D, very uncertain'],
+  ['none', 'e4', 'Never inspected', 'Suggested grade E, unknown']
+].map(([k, c, l, g]) => `<div class="br"><span>${l}<small>${g}</small></span><div class="t"><i class="${c}" style="width:${(evLen[k] / P.total * 100).toFixed(1)}%"></i></div><em>${pct(evLen[k] / P.total)} · ${fmt(evN[k])} pipes</em></div>`).join('');
+
+$('prof').innerHTML = P.rows.map(r => {
+  const t = r.cctv + r.sheet + r.pipepak + r.none;
+  const seg = (k, c) => r[k] > 0 ? `<i class="${c}" style="width:${(r[k] / P.total * 100).toFixed(2)}%" title="${EVL[k]}: ${pct(r[k] / P.total, 1)} of length"></i>` : '';
+  return `<div class="pr"><span>${r.c} ${COND[r.c]}</span><div class="pb">${seg('cctv', 'e1')}${seg('sheet', 'e2')}${seg('pipepak', 'e3')}${seg('none', 'e4')}</div><b>${pct(t / P.total)}</b></div>`;
+}).join('');
+$('proft').insertAdjacentHTML('beforeend', '<thead><tr><th scope="col">Condition</th><th scope="col">CCTV</th><th scope="col">Pit look</th><th scope="col">PipePak</th><th scope="col">Never inspected</th><th scope="col">Total</th></tr></thead><tbody>' +
+  P.rows.map(r => `<tr><td>${r.c} ${COND[r.c]}</td><td>${pct(r.cctv / P.total, 1)}</td><td>${pct(r.sheet / P.total, 1)}</td><td>${pct(r.pipepak / P.total, 1)}</td><td>${pct(r.none / P.total, 1)}</td><td>${pct((r.cctv + r.sheet + r.pipepak + r.none) / P.total, 1)}</td></tr>`).join('') + '</tbody>');
+
+const cmax = Math.max(...prep.cal.flat());
+function drawCal() {
+  const e1 = rgb(sw.e1), cv = rgb(sw.card);
+  let html = '<caption class="sr">Number of demo pipes by old rating (rows) and CCTV rating (columns)</caption><thead><tr><th scope="col">Old ↓ CCTV →</th>' + [1, 2, 3, 4, 5].map(c => `<th scope="col">${c}</th>`).join('') + '</tr></thead><tbody>';
+  prep.cal.forEach((row, i) => {
+    html += `<tr><th scope="row">${i + 1} ${COND[i + 1]}</th>` + row.map((v, j) => {
+      if (!v) return '<td></td>';
+      const a = (18 + v / cmax * 72) / 100;
+      const bg = `rgb(${e1.map((x, k) => Math.round(x * a + cv[k] * (1 - a))).join(',')})`;
+      return `<td class="${j > i ? 'w' : ''}" style="background:${bg};color:${bestText(bg)}">${v}</td>`;
+    }).join('') + '</tr>';
+  });
+  $('cal').innerHTML = html + '</tbody>';
+}
+$('calnote').textContent = `In this demo, ${prep.calGoodWorse} of the ${prep.calGood} pipes rated good or better before came back fair or worse on CCTV. Running the same check on the real pilot results would show how far the old ratings can be trusted.`;
+
+$('flags').innerHTML = [
+  [F.wrongScale, 'spreadsheet ratings that look like the wrong scale', 'Validity'],
+  [F.conflict, 'pipes where the spreadsheet and PipePak disagree by two grades or more', 'Consistency'],
+  [F.outOfStep, 'register conditions out of step with the latest rating', 'Consistency'],
+  [F.installUnknown, 'pipes with no install year in GIS', 'Completeness'],
+  [F.installMismatch, 'install years more than 10 years apart in GIS and the register', 'Consistency']
+].map(([n, l, d]) => `<li><span class="dq">${d}</span><b>${fmt(n)}</b><span>${l}</span></li>`).join('');
+
+const wrong = prep.pipes.filter(x => x.wrongScale).slice(0, 4);
+$('wrong').insertAdjacentHTML('beforeend', '<thead><tr><th scope="col">Asset</th><th scope="col">Spreadsheet entry</th><th scope="col">Reads as</th><th scope="col">PipePak says</th><th scope="col">Register says</th></tr></thead><tbody>' +
+  wrong.map(x => `<tr><td>${esc(x.id)}</td><td>${x.rawSheet}</td><td>${x.s} ${COND[x.s]}</td><td>${x.rawPP} (${x.p} ${COND[x.p]})</td><td>${x.fin == null ? 'Not in register' : x.fin + ' ' + COND[x.fin]}</td></tr>`).join('') + '</tbody>');
+
+const R = ENGINE.registerImpact(prep);
+$('regn').innerHTML = [
+  [fmt(R.n), 'register conditions that differ from the latest technical rating'],
+  [money(R.down), 'lower carrying amount where the latest rating is worse'],
+  [money(R.up), 'higher carrying amount where the latest rating is better'],
+  [money(R.wup), `higher if the ${R.wn} likely wrong-scale entries in the register are confirmed as good`]
+].map(([n, l]) => `<div><b>${n}</b><span>${l}</span></div>`).join('');
+
+/* ---------- hero skyline ---------- */
+const sky = $('sky'), box = $('skybox'), tip = $('tip'), cutEl = $('cut');
+let W = 0, H = 0;
+const TOP = 26;
+const Xkm = km => km / rk.totalKm * W;
+function drawSky() {
+  if (!rk) return;
+  const w = sky.clientWidth, h = sky.clientHeight, dpr = window.devicePixelRatio || 1;
+  if (!w || !h) return;
+  W = w; H = h;
+  sky.width = Math.round(w * dpr); sky.height = Math.round(h * dpr);
+  const g = sky.getContext('2d');
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.clearRect(0, 0, w, h);
+  const base = h - 2, maxP = rk.sorted[0].pri || 1;
+  const xs = Xkm(tg.km);
+  g.fillStyle = sw.acc; g.globalAlpha = 0.16; g.fillRect(0, 0, xs, h); g.globalAlpha = 1;
+  g.fillStyle = sw.line; g.fillRect(0, base, w, 1);
+  for (const x of rk.sorted) {
+    const x0 = Xkm(x.km0), bw = Math.max(Xkm(x.km1) - x0, 0.7), bh = Math.max(1, x.pri / maxP * (base - TOP));
+    g.fillStyle = x.ev === 'none' ? (hatch || sw.ink2) : sw[x.ev === 'cctv' ? 'e1' : x.ev === 'sheet' ? 'e2' : 'e3'];
+    g.fillRect(x0, base - bh, bw, bh);
+  }
+  g.fillStyle = sw.acc; g.fillRect(Math.max(0, xs - 1), 0, 2.5, h);
+  if (cursor != null && rk.sorted[cursor]) {
+    const c = rk.sorted[cursor], cx = (Xkm(c.km0) + Xkm(c.km1)) / 2;
+    g.fillStyle = sw.ink; g.fillRect(Math.round(cx) - 1, TOP - 10, 2, base - TOP + 10);
+  }
+  cutEl.textContent = `This year: ${state.km} km`;
+  const lw = cutEl.offsetWidth;
+  cutEl.style.left = (xs + 8 + lw < w ? xs + 8 : Math.max(4, xs - lw - 8)) + 'px';
+}
+function describe(x, rank) {
+  return `${x.id}, rank ${fmt(rank)} of ${fmt(rk.sorted.length)}. ${x.sc}, ${x.type === 'Box culvert' ? 'box culvert' : x.dia + ' millimetre pipe'}, ${x.len} metres${x.inst ? ', installed ' + x.inst : ''}. Last seen: ${EVL[x.ev]}${x.evYear ? ' ' + x.evYear : ''}. Rated ${x.cond ? x.cond + ' ' + COND[x.cond] : 'unknown'}${x.ev === 'none' && x.cond ? ' in the register' : ''}. Risk: ${CLS(x.lg * x.cg)[0]}, priority ${x.pri.toFixed(0)} of 100.${rank <= tg.sel.length ? " On this year's list." : ''}`;
+}
+function showAt(i, px, py) {
+  const x = rk.sorted[i]; if (!x) return;
+  cursor = i;
+  const rank = i + 1;
+  tip.innerHTML = `<b>${esc(x.id)}</b> · rank ${fmt(rank)}<br>${esc(x.sc)} · ${x.type === 'Box culvert' ? 'Box culvert' : x.dia + ' mm'} · ${x.len} m${x.inst ? ' · built ' + x.inst : ''}<br>Last seen: ${EVL[x.ev]}${x.evYear ? ' ' + x.evYear : ''}<br>Rated: ${x.cond ? x.cond + ' ' + COND[x.cond] : 'unknown'}${x.ev === 'none' && x.cond ? ' (register)' : ''}<br>Risk: ${CLS(x.lg * x.cg)[0]} · priority ${x.pri.toFixed(0)} of 100${rank <= tg.sel.length ? '<br><b style="color:var(--accink)">On this year\'s list</b>' : ''}`;
+  tip.style.display = 'block';
+  const tw = tip.offsetWidth, th = tip.offsetHeight;
+  let left = px + 14; if (left + tw > W - 6) left = px - tw - 14; if (left < 6) left = 6;
+  let top = py - th - 12; if (top < 0) top = Math.min(H - th - 4, py + 16);
+  tip.style.left = left + 'px'; tip.style.top = Math.max(0, top) + 'px';
+  drawSky();
+}
+function indexAtKm(km) { let lo = 0, hi = rk.sorted.length - 1; while (lo < hi) { const mid = (lo + hi) >> 1; if (rk.sorted[mid].km1 < km) lo = mid + 1; else hi = mid; } return lo; }
+function pointer(ev) {
+  if (!rk) return;
+  const r = sky.getBoundingClientRect();
+  showAt(indexAtKm((ev.clientX - r.left) / r.width * rk.totalKm), ev.clientX - r.left, ev.clientY - r.top);
+}
+function keyAt(i) {
+  i = Math.max(0, Math.min(rk.sorted.length - 1, i));
+  const x = rk.sorted[i], maxP = rk.sorted[0].pri || 1;
+  const px = (Xkm(x.km0) + Xkm(x.km1)) / 2, py = (H - 2) - x.pri / maxP * (H - 2 - TOP);
+  showAt(i, px, py);
+  $('skylive').textContent = describe(x, i + 1);
+}
+const hideTip = () => { tip.style.display = 'none'; cursor = null; drawSky(); };
+sky.addEventListener('pointermove', pointer);
+sky.addEventListener('pointerdown', pointer);
+sky.addEventListener('pointerleave', () => { if (document.activeElement !== sky) hideTip(); });
+sky.addEventListener('focus', () => { if (sky.matches(':focus-visible')) keyAt(cursor ?? 0); });
+sky.addEventListener('blur', hideTip);
+sky.addEventListener('keydown', e => {
+  const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1, PageDown: 50, PageUp: -50 }[e.key];
+  if (step != null) { e.preventDefault(); keyAt((cursor ?? 0) + step); }
+  else if (e.key === 'Home') { e.preventDefault(); keyAt(0); }
+  else if (e.key === 'End') { e.preventDefault(); keyAt(rk.sorted.length - 1); }
+  else if (e.key === 'Escape') { tip.style.display = 'none'; }
+});
+
+/* ---------- risk matrix ---------- */
+function drawMatrix() {
+  const all = Array.from({ length: 5 }, () => [0, 0, 0, 0, 0]), on = Array.from({ length: 5 }, () => [0, 0, 0, 0, 0]);
+  for (const x of rk.sorted) all[x.cg - 1][x.lg - 1]++;
+  for (const x of tg.sel) on[x.cg - 1][x.lg - 1]++;
+  let h = '<caption>Demo pipes by likelihood (columns) and consequence (rows). Orange pills: on this year\'s list.</caption><thead><tr><th scope="col">Consequence ↓<br>Likelihood →</th>' + LIK.map((l, i) => `<th scope="col">${i + 1}<br>${l}</th>`).join('') + '</tr></thead><tbody>';
+  for (let c = 5; c >= 1; c--) {
+    h += `<tr><th scope="row">${c} ${CON[c - 1]}</th>`;
+    for (let l = 1; l <= 5; l++) {
+      const [name, key] = CLS(c * l), bg = sw[key], n = all[c - 1][l - 1], s = on[c - 1][l - 1];
+      h += `<td style="background:${bg};color:${bestText(bg)}"><b>${fmt(n)}</b><span>${name}</span>${s ? `<em>${fmt(s)} this year</em>` : ''}</td>`;
+    }
+    h += '</tr>';
+  }
+  $('mx').innerHTML = h + '</tbody>';
+  const tot = { Extreme: 0, High: 0, Medium: 0, Low: 0 }, sel = { Extreme: 0, High: 0, Medium: 0, Low: 0 };
+  for (const x of rk.sorted) tot[CLS(x.lg * x.cg)[0]]++;
+  for (const x of tg.sel) sel[CLS(x.lg * x.cg)[0]]++;
+  $('mxleg').innerHTML = [['Extreme', 'r4'], ['High', 'r3'], ['Medium', 'r2'], ['Low', 'r1']].map(([n, k]) => `<li><i style="background:${sw[k]}"></i><span><b>${n}</b>: ${fmt(tot[n])} pipes, ${fmt(sel[n])} on this year's list</span></li>`).join('');
+}
+
+/* ---------- projection chart ---------- */
+const svg = $('proj'), ptip = $('ptip');
+function drawProj() {
+  if (!tg) return;
+  const w = svg.clientWidth, h = 280;
+  if (!w) return;
+  const wide = w >= 520, m = { l: 42, r: wide ? 172 : 16, t: 22, b: 30 };
+  const iw = w - m.l - m.r, ih = h - m.t - m.b;
+  const X = y => m.l + y / 10 * iw, Y = v => m.t + (1 - v) * ih;
+  let s = '';
+  for (const v of [0, 0.25, 0.5, 0.75, 1]) s += `<line x1="${m.l}" x2="${m.l + iw}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)" stroke-width="1"/><text x="${m.l - 8}" y="${Y(v) + 4}" text-anchor="end" font-size="12" fill="var(--ink2)">${v * 100}%</text>`;
+  for (let y = 0; y <= 10; y += wide ? 2 : 5) s += `<text x="${X(y)}" y="${h - 8}" text-anchor="${y === 0 ? 'start' : y === 10 && !wide ? 'end' : 'middle'}" font-size="12" fill="var(--ink2)">${y === 0 ? 'Start' : 'Year ' + y}</text>`;
+  s += `<line x1="${X(4)}" x2="${X(4)}" y1="${m.t - 6}" y2="${m.t + ih}" stroke="var(--ink2)" stroke-width="1" stroke-dasharray="2 3"/><text x="${X(4) + 4}" y="${m.t - 10}" font-size="12" fill="var(--ink2)">4-year Delivery Program</text>`;
+  const path = arr => arr.map((v, i) => (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(v).toFixed(1)).join(' ');
+  s += `<path d="${path(tg.b)}" fill="none" stroke="var(--ctx)" stroke-width="2" stroke-dasharray="6 5"/>`;
+  s += `<path d="${path(tg.t)}" fill="none" stroke="var(--acc)" stroke-width="3"/>`;
+  s += `<circle cx="${X(4)}" cy="${Y(tg.t[4])}" r="4.5" fill="var(--acc)" stroke="var(--card)" stroke-width="2"/><circle cx="${X(4)}" cy="${Y(tg.b[4])}" r="4.5" fill="var(--ctx)" stroke="var(--card)" stroke-width="2"/>`;
+  const lab = ['After four years', `Ranked list ${pct(tg.t[4])}`, `Catchment by catchment ${pct(tg.b[4])}`];
+  const tw = Math.max(...lab.map(l => l.length)) * 7.4, th = 54;
+  const val = (arr, yr) => { const i = Math.floor(yr), f = yr - i; return i >= 10 ? arr[10] : arr[i] * (1 - f) + arr[i + 1] * f; };
+  const clear = (x0, y0) => {
+    if (x0 < m.l || x0 + tw > m.l + iw + 4) return false;
+    if (x0 <= X(4) + 6 && x0 + tw >= X(4) - 6) return false;
+    for (let px = x0 - 4; px <= x0 + tw + 4; px += 3) {
+      const yr = (px - m.l) / iw * 10; if (yr < 0 || yr > 10) continue;
+      for (const arr of [tg.t, tg.b]) { const py = Y(val(arr, yr)); if (py >= y0 - 8 && py <= y0 + th + 8) return false; }
+    }
+    return true;
+  };
+  const spot = [[m.l + 10, m.t + 2], [m.l + iw - tw, m.t + 2], [m.l + iw - tw, m.t + ih - th - 2], [m.l + 10, m.t + ih * 0.3]].find(([x0, y0]) => clear(x0, y0));
+  if (spot) s += `<text x="${spot[0]}" y="${spot[1] + 13}" font-size="13" font-weight="700" fill="var(--ink)">${lab[0]}</text><text x="${spot[0]}" y="${spot[1] + 31}" font-size="13" font-weight="700" fill="var(--accink)">${lab[1]}</text><text x="${spot[0]}" y="${spot[1] + 49}" font-size="13" fill="var(--ink2)">${lab[2]}</text>`;
+  if (wide) {
+    const e1 = Y(tg.t[10]), e2 = Y(tg.b[10]), sep = Math.abs(e1 - e2) < 30;
+    s += `<text x="${X(10) + 8}" y="${(sep ? e1 - 8 : e1) + 4}" font-size="13" font-weight="700" fill="var(--ink)">Ranked list</text><text x="${X(10) + 8}" y="${(sep ? e2 + 14 : e2) + 4}" font-size="13" fill="var(--ink2)">Catchment by catchment</text>`;
+  }
+  s += `<line id="px" x1="0" x2="0" y1="${m.t}" y2="${m.t + ih}" stroke="var(--ink2)" stroke-width="1" visibility="hidden"/><rect id="phit" x="${m.l}" y="${m.t}" width="${iw}" height="${ih}" fill="transparent"/>`;
+  svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
+  svg.innerHTML = s;
+  const hit = $('phit'), line = $('px');
+  const move = ev => {
+    const r = svg.getBoundingClientRect(), x = ev.clientX - r.left;
+    const yr = Math.max(0, Math.min(10, Math.round((x - m.l) / iw * 10)));
+    line.setAttribute('x1', X(yr)); line.setAttribute('x2', X(yr)); line.setAttribute('visibility', 'visible');
+    ptip.innerHTML = `<b>${yr === 0 ? 'Start' : 'After year ' + yr}</b><br><span style="color:var(--accink)">Ranked list: ${pct(tg.t[yr])}</span><br>Catchment by catchment: ${pct(tg.b[yr])}`;
+    ptip.style.display = 'block';
+    const tw2 = ptip.offsetWidth; let left = X(yr) + 12; if (left + tw2 > w) left = X(yr) - tw2 - 12;
+    ptip.style.left = Math.max(0, left) + 'px'; ptip.style.top = (m.t + 6) + 'px';
+  };
+  hit.addEventListener('pointermove', move); hit.addEventListener('pointerdown', move);
+  hit.addEventListener('pointerleave', () => { line.setAttribute('visibility', 'hidden'); ptip.style.display = 'none'; });
+}
+
+/* ---------- dynamic parts ---------- */
+function why(x) {
+  const r = [];
+  if (x.ev === 'none') r.push(['Never inspected', 1]); else if (x.ev === 'pipepak') r.push(['Last seen ' + x.evYear, 1]); else if (x.ev === 'sheet') r.push(['Pit look ' + x.evYear, 0]); else r.push(['CCTV ' + x.evYear, 0]);
+  if (x.inst && x.life && (ENGINE.NOW - x.inst) / x.life >= 0.6) r.push(['Built ' + x.inst, 1]);
+  if (x.wrongScale) r.push(['Check the scale', 1]);
+  if (x.conflict) r.push(['Sources disagree', 1]);
+  if (x.cond >= 4) r.push(['Rated ' + COND[x.cond].toLowerCase(), 1]);
+  if (x.type === 'Box culvert') r.push(['Box culvert', 0]); else if (x.dia >= 900) r.push(['Large pipe', 0]);
+  if (x.main) r.push(['Main road', 0]);
+  if (x.flood) r.push(['Flood route', 0]);
+  if (x.loc === 'Private property') r.push(['Private property', 0]);
+  if (x.req) r.push([x.req + (x.req > 1 ? ' requests' : ' request'), 0]);
+  return r.slice(0, 5).map(([t, h]) => `<span class="${h ? 'hot' : ''}">${esc(t)}</span>`).join('');
+}
+function update(full) {
+  if (full) { rk = ENGINE.rank(prep, state.mix); cursor = null; tip.style.display = 'none'; }
+  tg = ENGINE.target(rk, state.km);
+  const share = state.km / rk.totalKm;
+  $('kmv').textContent = state.km + ' km a year';
+  $('km').value = state.km;
+  for (const b of document.querySelectorAll('.seg button')) b.setAttribute('aria-pressed', String(+b.dataset.mix === state.mix));
+  $('kmnote').textContent = `${state.km} km is about ${pct(share, share < 0.1 ? 1 : 0)} of the network a year. For scale, one council presenting at the 2024 IPWEA asset management congress was working towards inspecting 2% of its network a year.`;
+  const cost = state.rate > 0 ? ` At $${fmt(state.rate)} a metre, that is about <b>$${fmt(tg.km * 1000 * state.rate)}</b> a year.` : '';
+  $('readout').innerHTML = `This year's list: <b>${fmt(tg.sel.length)} pipes</b>, ${tg.km.toFixed(1)} km.${cost}`;
+  $('lead').textContent = `Rank every stormwater pipe by what is known about it and what a failure would cost, then film from the top. At ${state.km} km a year, the ranked list films every pipe in the top fifth in ${tg.yrsTop} ${tg.yrsTop === 1 ? 'year' : 'years'}. Going catchment by catchment takes ${tg.yrsTopBase}.`;
+  $('figs').innerHTML = [
+    [`${pct(tg.t[4])}<small> vs ${pct(tg.b[4])}</small>`, 'of total risk filmed in four years: ranked list vs catchment by catchment'],
+    [`${pct(tg.topH)}<small> vs ${pct(tg.topHBase)}</small>`, 'of the top-fifth pipes filmed in four years'],
+    [`${tg.yrsTop}<small> vs ${tg.yrsTopBase} years</small>`, 'to film every pipe in the top fifth'],
+    [pct(tg.hiShare), 'of high-consequence pipe length reached in year one']
+  ].map(([n, l]) => `<div><b>${n}</b><span>${l}</span></div>`).join('');
+  $('filmnote').textContent = `At ${state.km} km a year, a full cycle of the demo network takes ${tg.fullCycle} years whichever way you go. The order decides what you learn first: within four years the ranked list films ${pct(tg.t[4])} of the risk, against ${pct(tg.b[4])} going catchment by catchment, and it reaches every pipe in the top fifth in ${tg.yrsTop} years instead of ${tg.yrsTopBase}.`;
+  $('confnote').textContent = `It also lifts data confidence. After four years at this rate, about ${pct(Math.min(1, state.km * 4 / rk.totalKm))} of the network by length would have CCTV evidence under five years old, starting with the pipes that matter most.`;
+  $('top').innerHTML = '<caption class="sr">Top 12 demo pipes by inspection priority</caption><thead><tr><th scope="col">Rank</th><th scope="col">Asset</th><th scope="col">Area</th><th scope="col">Size</th><th scope="col">Last seen</th><th scope="col">Rated</th><th scope="col">Priority</th><th scope="col">Why it is here</th></tr></thead><tbody>' +
+    rk.sorted.slice(0, 12).map((x, i) => `<tr><td>${i + 1}</td><td>${esc(x.id)}</td><td>${esc(x.sc)}</td><td>${x.type === 'Box culvert' ? 'Box culvert' : x.dia + ' mm'}</td><td>${EVL[x.ev]}${x.evYear ? ' ' + x.evYear : ''}</td><td>${x.cond ? x.cond + ' ' + COND[x.cond] : 'Unknown'}${x.ev === 'none' && x.cond ? ' (register)' : ''}</td><td>${x.pri.toFixed(0)}</td><td><div class="chips">${why(x)}</div></td></tr>`).join('') + '</tbody>';
+  $('projt').innerHTML = '<caption class="sr">Cumulative share of risk filmed by year</caption><thead><tr><th scope="col">After year</th><th scope="col">Ranked list</th><th scope="col">Catchment by catchment</th></tr></thead><tbody>' +
+    tg.t.map((v, i) => i ? `<tr><td>${i}</td><td>${pct(v)}</td><td>${pct(tg.b[i])}</td></tr>` : '').join('') + '</tbody>';
+  drawSky(); drawProj(); drawMatrix();
+  try { localStorage.setItem('cctv-proto-v2', JSON.stringify(state)); } catch (e) {}
+}
+
+$('km').addEventListener('input', e => { state.km = +e.target.value; update(false); });
+$('rate').addEventListener('input', e => { const v = parseFloat(e.target.value); state.rate = v > 0 ? v : null; update(false); });
+for (const b of document.querySelectorAll('.seg button')) b.addEventListener('click', () => { state.mix = +b.dataset.mix; update(true); });
+for (const b of document.querySelectorAll('[data-copy]')) b.addEventListener('click', async () => {
+  const text = $(b.dataset.copy).textContent;
+  try { await navigator.clipboard.writeText(text); b.textContent = 'Copied'; }
+  catch (e) { const r = document.createRange(); r.selectNodeContents($(b.dataset.copy)); const s = getSelection(); s.removeAllRanges(); s.addRange(r); b.textContent = 'Selected, press copy'; }
+  setTimeout(() => { b.textContent = 'Copy'; }, 2200);
+});
+
+if (state.rate) $('rate').value = state.rate;
+readColors();
+drawCal();
+update(true);
+const roSky = new ResizeObserver(() => drawSky()); roSky.observe(box);
+const roProj = new ResizeObserver(() => drawProj()); roProj.observe($('projw'));
+const recolor = () => { readColors(); drawSky(); drawCal(); drawMatrix(); };
+const moTheme = new MutationObserver(recolor); moTheme.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class', 'style'] });
+try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', recolor); } catch (e) {}
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => drawSky());
+}
+</script>
+</body>
+</html>
